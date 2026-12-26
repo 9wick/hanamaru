@@ -7,7 +7,7 @@
 | --- | --- | --- |
 | blueprint | Testによる記述、仕様モデル、定義の成立条件、宣言通知 | なし |
 | runner | runのUseCase、計画作成、進行、再試行、資源管理、結果集約、worker client | blueprint、execution-protocol、module-runtime |
-| execution | workerのhandler、試行、mock、検証、実行側の後始末 | blueprint、execution-protocol、module-runtime |
+| execution | workerのhandler、試行、観測、検証、実行側の後始末 | blueprint、execution-protocol、module-runtime |
 | execution-protocol | request、response、通知のデータ型と検証schema | なし |
 | cli | ファイル探索、定義の取得、runner呼出し、表示、終了コード、CLIの停止監督 | blueprint、runner、module-runtime |
 | module-runtime | コード変換・読込、moduleの出自、export差し替え | なし |

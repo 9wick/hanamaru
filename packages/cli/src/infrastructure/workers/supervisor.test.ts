@@ -2,7 +2,6 @@ import { Config } from '@zeltjs/core'
 import { createTestTarget } from '@zeltjs/testing/vitest'
 import { Worker } from 'node:worker_threads'
 import { expect, onTestFinished, test, vi } from 'vite-plus/test'
-import { StdoutPresenter } from '../cli/presenter.js'
 import { CliEnvironment } from './environment.js'
 import { CollectionSupervisor } from './supervisor.js'
 
@@ -31,24 +30,18 @@ async function supervisor(collectionSource = collect, executionURL = workerURL(e
     readonly collectionWorkerURL = workerURL(collectionSource)
     readonly executionWorkerURL = executionURL
   }
-  const presenter = {
-    present: vi.fn(),
-
-    catalogue(): void {},
-  }
-  const { target: runner } = await createTestTarget(CollectionSupervisor, {
-    configs: [Environment],
-    overrides: [{ provide: StdoutPresenter, useValue: presenter }],
-  })
-  return { runner, presenter }
+  const output = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+  onTestFinished(() => output.mockRestore())
+  const { target: runner } = await createTestTarget(CollectionSupervisor, { configs: [Environment] })
+  return { runner, output }
 }
 
 test('the CLI owns both peer workers and acknowledges termination before reporting the result', async () => {
   const terminated = vi.spyOn(Worker.prototype, 'terminate')
   onTestFinished(() => terminated.mockRestore())
-  const { runner, presenter } = await supervisor()
+  const { runner, output } = await supervisor()
   expect(await runner.run({ files: [], options: {} })).toBe(0)
-  expect(presenter.present).toHaveBeenCalledExactlyOnceWith(result, 'json')
+  expect(output).toHaveBeenCalledExactlyOnceWith(JSON.stringify(result) + '\n')
   expect(terminated).toHaveBeenCalledTimes(2)
 })
 
@@ -71,21 +64,21 @@ test.each([
 ])('%s failure stops both workers without inventing a result', async (_, source, url) => {
   const terminated = vi.spyOn(Worker.prototype, 'terminate')
   onTestFinished(() => terminated.mockRestore())
-  const { runner, presenter } = await supervisor(source, url)
+  const { runner, output } = await supervisor(source, url)
   expect(await runner.run({ files: [], options: {} })).toBe(2)
-  expect(presenter.present).not.toHaveBeenCalled()
+  expect(output).not.toHaveBeenCalled()
   expect(terminated).toHaveBeenCalledTimes(2)
 })
 
 test('a collection timeout stops both workers even when both threads are blocked', async () => {
   const terminated = vi.spyOn(Worker.prototype, 'terminate')
   onTestFinished(() => terminated.mockRestore())
-  const { runner, presenter } = await supervisor(
+  const { runner, output } = await supervisor(
     "parentPort.postMessage({ type: 'loading', file: 'blocked', timeout: 20 }); while (true) {}",
     workerURL('while (true) {}'),
   )
   expect(await runner.run({ files: [], options: {} })).toBe(2)
-  expect(presenter.present).not.toHaveBeenCalled()
+  expect(output).not.toHaveBeenCalled()
   expect(terminated).toHaveBeenCalledTimes(2)
 })
 

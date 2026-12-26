@@ -90,7 +90,7 @@ groupで合成するときは、子が要求するコンテキストを型検査
 - projectの `include` / `exclude` は収集するファイルの指定です。設定を読み込むだけではテストファイルをimportせず、middlewareも実行しません。
 - Docker・DB・サーバーの取得はmiddlewareの実行内に置き、設定やテストファイルのトップレベルでは起動しません。
 - 選択した全projectの収集と実行計画の検査を終え、filterを適用してから、実行する枝のmiddlewareを開始します。
-- filterで残したケースには、その祖先のmiddleware・mock・実行設定を保持します。実行対象を持たない枝のmiddlewareは起動しません。
+- filterで残したケースには、その祖先のmiddleware・実行設定を保持します。実行対象を持たない枝のmiddlewareは起動しません。
 - 全体でfilterに一致するケースがなければ終了コード2にし、middlewareは起動しません。skip・todo・retryなど、選択後のケースの扱いは[既存の実行セマンティクス](../concepts/semantics.md)に従います。通常のonlyは、マージ後にfilterで残った全ケースへ作用します。`--ci` は選んだ全ファイルのonlyをfilter前に検査します。
 - 設定・テストモジュールに利用者が書いた任意の副作用を、hanamaruが自動で抑止する保証はありません。選択していないテストの環境を起動しない構成は、読むファイルの分離とmiddleware内での資源取得によって作ります。
 

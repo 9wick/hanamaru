@@ -1,7 +1,7 @@
 import { createTestTarget } from '@zeltjs/testing/vitest'
 import { once } from 'node:events'
 import { MessageChannel } from 'node:worker_threads'
-import { expect, onTestFinished, test, vi } from 'vite-plus/test'
+import { expect, onTestFinished, test } from 'vite-plus/test'
 import { CollectionChannel } from './collection-channel.js'
 
 async function channel() {
@@ -39,20 +39,21 @@ test('a second connection is rejected and the original parent remains connected'
 test('close waits for the parent to stop execution and sends only one request', async () => {
   const { channel: worker, parent } = await channel()
   const requested = once(parent, 'message')
-  const stopped = vi.fn()
+  let stopped = false
   const closing = worker.closeExecution()
   expect(worker.closeExecution()).toBe(closing)
   await expect(requested).resolves.toStrictEqual([{ type: 'close-execution' }])
-  const settled = closing.then(stopped)
-  expect(stopped).not.toHaveBeenCalled()
-  const interrupted = vi.fn()
-  worker.onInterrupt(interrupted)
+  const settled = closing.then(() => {
+    stopped = true
+  })
+  expect(stopped).toBe(false)
+  const interrupted = new Promise<void>((resolve) => worker.onInterrupt(resolve))
   parent.postMessage({ type: 'interrupt' })
-  await expect.poll(() => interrupted.mock.calls.length).toBe(1)
-  expect(stopped).not.toHaveBeenCalled()
+  await interrupted
+  expect(stopped).toBe(false)
   parent.postMessage({ type: 'execution-closed' })
   await settled
-  expect(stopped).toHaveBeenCalledTimes(1)
+  expect(stopped).toBe(true)
 })
 
 test('disconnecting the parent rejects the execution shutdown waiter', async () => {

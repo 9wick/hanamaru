@@ -4,7 +4,7 @@ hanamaruは、TypeScriptの関数やメソッドの契約をテストするフ�
 
 実装の手順ではなく、対象が約束する結果・状態・外部への効果を確かめます。正しいテストを書きやすくすると同時に、不適切な検証や実装への介入を、型とAPIの構造で書きにくく・書けなくすることを目指します。
 
-テスト対象を固定し、入力と期待を分けて書きます。対象の型から引数と期待値を推論するため、型を書き直す必要はありません。純粋関数と副作用を持つ処理を区別し、副作用は実際に生じた効果を観測することを基本とします。mockと呼び出し確認は、直接観測できない場合の妥協として扱います。
+テスト対象を固定し、入力と期待を分けて書きます。対象の型から引数と期待値を推論するため、型を書き直す必要はありません。純粋関数と副作用を持つ処理を区別し、副作用は実際に生じた効果を観測することを基本とします。hanamaruは内部関数やimportを差し替えません。外部サービスの障害や時計などの入力条件は、利用者が環境（environment）で用意します。
 
 この方針を具体化した[契約をテストするためのUX/DX](docs/guides/testing-contracts.md)を、APIと実行の契約にします。用途ごとに使える操作を絞り、不適切な組合せを型と実行時検証で拒否します。
 
@@ -50,7 +50,7 @@ targetは対象を、pure()/effectful()は特性を、it/propertyはケースの
 
 例えばユーザー登録なら、保存したユーザーを取得し、届いたメールの宛先と本文を確かめます。送信関数の呼び出し記録だけでは、メールが届いたことを確かめたことにはなりません。失敗時の状態や通知の有無も、targetの契約に従って検証します。
 
-純粋関数では入力と結果の関係を確かめ、副作用用のmockや呼び出し記録を通常の選択肢にしません。一つのケースで契約の全側面を検証する必要はありません。
+純粋関数では入力と結果の関係を確かめます。一つのケースで契約の全側面を検証する必要はありません。
 
 [複数呼び出しの関係](docs/guides/multiple-calls.md)、[期待と観測](docs/reference/api-expect.md)、[操作列](docs/guides/flow.md)で、それぞれの書き方と制約を説明します。
 
@@ -105,7 +105,7 @@ Node.js 22.18以上、Bun 1.3以上、Deno 2.9.2以上に対応しています�
 - [入門ガイド](docs/guides/getting-started.md)
 - [複数実行を必要とする性質を検証する](docs/guides/multiple-calls.md)
 - [操作列の具体例と性質](docs/guides/flow.md)
-- API：[Test](docs/reference/api-test.md) / [ケース](docs/reference/api-it.md) / [マッチャ](docs/reference/api-expect.md) / [モック](docs/reference/api-mock.md)
+- API：[Test](docs/reference/api-test.md) / [ケース](docs/reference/api-it.md) / [マッチャ](docs/reference/api-expect.md) / [環境による代替と入力制御](docs/reference/api-mock.md)
 - [型推論](docs/reference/type-inference.md) / [実行の仕組み](docs/concepts/semantics.md)
 - [プラグイン向けblueprint](docs/reference/metadata.md)
 - [変更履歴](CHANGELOG.md) / [開発への参加](CONTRIBUTING.md)

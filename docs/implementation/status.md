@@ -2,21 +2,11 @@
 
 ## UX/DX契約への対応
 
-[契約をテストするためのUX/DX](../guides/testing-contracts.md)は実装に先行する受け入れ条件です。現行APIの説明は利用できる機能の記録であり、用途外の記述を許す現在の制約を今後も維持する判断ではありません。
+[契約をテストするためのUX/DX](../guides/testing-contracts.md)に沿って、pureでは入力と結果を、effectfulでは環境が提供する状態や操作も検証します。任意のメソッドやimportを差し替えるAPIは提供しません。
 
-| 要件 | 現在の対応と残る差分 |
-|---|---|
-| targetを固定し入力と期待の型を推論する | 対応済み。純粋関数と副作用を持つ対象による操作の出し分けは未実装 |
-| 具体値・部分検証・性質を記述上で分ける | 未実装。現在は同じexpectでtoBe / toEqual / toMatchObject / toSatisfy / notを利用可能 |
-| 実行間の関係を対象に限定して書く | relation / callsは対応済み。専用の関係条件はなく、結果の比較には現行マッチャを使う |
-| 入力生成・失敗例の再現・縮小 | 専用APIは未実装。eachは指定した行を実行する機能 |
-| 状態・action・不変・不発生を試行単位で観測する | 専用の観測APIは未実装。middlewareとctxは利用可能だが、観測の順序・値の保存・期間を管理する代替にはならない |
-| 順序を持つ操作列と観測の待機 | flowと専用の待機APIは未実装。callsの値の依存、ケース全体のretryとは別に実装する |
-| mock・呼び出し確認をinfra境界へ限定する | 未実装。現在のmock / expectCallsは任意の対応メソッドを指定できる |
-| 用途外の記述を拒否し、失敗の種類を区別する | 引数・結果の型、正常/例外の矛盾、未完了ビルダー等は検査済み。用途別の記述子・観測障害・代替境界の表示は今後の対応 |
+## 外部環境と観測の範囲
 
-APIの廃止や移行構文は、UX/DX契約に沿った利用例と禁止例を具体化してから定めます。
-
+外部サービスの障害や時刻などの条件は利用者が[環境](../reference/api-mock.md)で用意します。実資源の効果（real-effect）、代替環境の効果（substitute-effect）、要求の記録（call-record）を区別します。どの境界を観測したかは環境側の申告です。利用者のコードが内部実装を変更していないことまで検証しません。
 
 ## 現在の成果物
 
@@ -32,7 +22,7 @@ APIの廃止や移行構文は、UX/DX契約に沿った利用例と禁止例を
 | 登録ベースのCLI収集 | [登録の契約](../guides/registration.md)を文書化。`registerTest` と登録収集を実装し、型とe2eで検証 |
 | 必要なテストだけで共有環境を準備するresource | [resource](../concepts/resources.md)の`perRun` / `perWorker`、依存順の準備と逆順の解放を実装し、型とe2eで検証 |
 | npmパッケージのインストールと実行 | ローカルtarballのインストール・型解決・CLI起動を確認。公開npmレジストリへの配布は未検証 |
-| モックの復元、middleware、失敗集約等の実行時保証 | 実行テストで主な経路を検証。全ての入力・環境は未検証 |
+| 環境の後始末、middleware、失敗集約等の実行時保証 | 実行テストで主な経路を検証。全ての入力・環境は未検証 |
 
 `npm run typecheck` は内部実装と公開APIの型契約・サンプルを検査します。型検証と実行テストは別々に実施します。`npm run check` は型・lint・format・実行・文書を検証し、`vp pack` で配布物をビルドします。`npm run build` でもビルドできます。
 
@@ -45,10 +35,8 @@ CLIは内蔵の変換器でTypeScriptを実行します。NodeでTypeScriptを�
 Bun 1.3以上での実行も対応目標とする。Nodeと同じblueprint・実行セマンティクスを使う。
 Deno 2.9.2以上も対象とし、同じ公開API・blueprint・実行セマンティクスを使います。
 Node.js 22.18・24、Bun 1.3.5、Deno 2.9.2で、インストールした配布物のAPIとCLIを検証しています。全ての入力・周辺環境での同等性まで保証するものではありません。
-Deno 2.9.2では、配布tarballのCLIで設定なし・alias/plugin設定ありのmodule mockと復元も検証しています。Denoで全unitテストを通したという意味ではありません。
 
 ## TypeScriptの実行
-
 
 CLIは内蔵のViteでTypeScriptを変換して実行します。必要な変換設定・プラグインは
 [hanamaru configのvite](../reference/cli.md#viteの設定)で指定できます。型チェックは行いません。
@@ -74,16 +62,12 @@ Nodeはnode_modules内のTypeScript実行も制限するため、配布パッケ
 TestBlueprintには実行に必要な関数や参照を保持する。JSONで往復可能とは限らない。
 任意関数の内部動作や依存を完全に解析する機能も含まない。
 expectは遅延した処理として保持し、blueprint取得時にはその内部のアサーション一覧まで展開しない。
-expectCallsは定義時に記述子へ展開する。静的な対象・引数は値として、call.fromとcalled*WithFromの値はresolverとして保持する。キー・matcher・nは定義時に取得できる。
 文脈から得る値は、その取得方法をblueprintに保持する。
 [プラグイン向けblueprint](../reference/metadata.md)を参照。
 
 blueprintはreadonlyだが、利用者から渡されたオブジェクト内部まで複製・凍結しない。
 コンテキストはnextへの追加フィールドを反映するたびに新しい入れ物へフィールドを引き継ぐが、フィールドが参照する資源や値は複製しない。
 ケース間で独立した値を使うには、middleware・argsFromで生成する。
-
-呼び出しの検証にはmock登録を要求しない。指定した参照そのものを記録対象にする。
-構造が同じ別オブジェクトを間違えて指定したかどうかまでは、型で判定できない。
 
 親のコンテキストの要求はTypeScript上の契約であり、実行時のスキーマではない。
 要求は `new Test<R>()` のRだけで、供給元は指定しない。middlewareの配置から必要な時点を追跡し、その時点までに供給できるか合成時に検査する。時点の情報を広い型注釈で隠した場合は、group開始時から必要な可能性も含めて検査する。
@@ -96,31 +80,21 @@ middlewareの戻り値から後続コンテキストを推論するため、next
 `return await next(...)` のreturn忘れは型で防ぐが、nextの呼び出し回数や待機の正しさは実行時にも検査する。
 finally内の早すぎる解放を型で防ぐことはできない。後処理がある場合は `return next(...)` ではなくawaitしてから返す。
 
-## モックと呼び出し記録の範囲
-
-CLIでは、通常オブジェクトのメソッドと、module namespaceの関数exportを差し替え・記録できます。
-直接importやimport後に保存したmoduleの関数参照も対象です。
-同一module内のローカル参照、通常オブジェクトから保存済みのメソッド参照、
-Viteで外部化したmodule内部のimportは置き換えません。
-CommonJSはランタイム標準で読み込みます。ESMからimportした関数exportは対象ですが、CommonJS内部のrequireには介入しません。
-Viteの変換を経由します。native ESMと全ての評価順序・循環依存で同等になることまでは検証していません。
-[モックの範囲](../reference/api-mock.md#差し替えの範囲)を参照してください。
-
 ## ケースの独立性
 
 各caseは、他のcaseの実行有無・実行順に依存しないことを契約とします。
 初版の標準実行器は直列・宣言順で実行しますが、その順序は利用者が依存できる保証ではありません。
 将来のshuffle・parallel・sharding・複数process配置で順序や配置が変わっても意味が変わらないtestを前提とします。
 
-runnerはhanamaru自身が管理するコンテキスト・mock・呼び出し記録を各attemptで作り直します。
+各試行の中でも、生成例や縮小候補を評価するたびに環境を用意し、観測をやり直します。
 process.env、module state、global、filesystem、外部DB等の利用者側の共有状態を自動で複製・復元する保証はありません。必要な初期化と復元はcase自身の実行境界に含めます。
 
-順序を持つscenarioは通常case間の依存として表さず、将来のflowへ分離する方針です。
+順序を持つscenarioは通常case間の依存として表さず、[一つのケース内の操作列](../guides/flow.md)で検証します。
 高価な環境の共有は共有資源を保持する期間の問題であり、flowとは区別します。
 
 ## 初版の実行契約
 
-宣言位置の自動取得、構造化した失敗、各試行の結果、timeout・retry、each、mock sequence、nthの呼び出し条件を含めます。
+宣言位置の自動取得、構造化した失敗、各試行の結果、timeout・retry、eachを含めます。
 timeout・retryはgroup、`.target()` の前後、ケースで項目ごとに継承・上書きします。middlewareの前処理期限・後処理期限は `middleware(fn, { timeout })` に持たせます。
 未終了の処理・未完了の復元を次ケースへ持ち越しません。CLIは猶予超過後にworkerを終了し、得られた結果を中断・後処理未完了として報告します。
 
@@ -129,8 +103,6 @@ timeout・retryはgroup、`.target()` の前後、ケースで項目ごとに継
 - 並列実行、自動的な実行順変更
 - watch、カバレッジ計測
 - 任意のプロセス配置・複数workerでの共有資源管理。`resource` の `perRun` / `perWorker` は対応済みで、現行の実行workerは1つ。group単位では `group(middleware, [children])` も使える
-- fake timers / Date（次verで検討）、呼び出しの順序・部分一致（後続）
-- flow（今回の計画外）
 - each専用のonly/skip/todo表記（未採用）
 - signal、custom matcherの登録API、タグ・注記、snapshot
 - ビルダーコールバックや任意の述語の静的解析
@@ -139,5 +111,4 @@ timeout・retryはgroup、`.target()` の前後、ケースで項目ごとに継
 これらは標準の提供範囲であり、プラグインによるblueprintの利用方法を制限するものではありません。
 expectの事前構造化は書き心地を保つ方式が未決です。初版は`e.ctx`を含む現行の書き方と遅延評価を契約にします。
 CLIの変換・実行にはVite等の実行時依存を含めます。利用者に変換器やloaderの手動起動は要求しません。
-値の比較には `@vitest/expect` 5.0.2を利用し、toEqual・toMatchObjectと呼び出し引数の比較基準を揃えます。
 特殊値やundefinedの扱いは[深い一致と評価](../reference/api-expect.md#深い一致と評価)を参照してください。

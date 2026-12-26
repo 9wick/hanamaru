@@ -472,16 +472,15 @@ test('CLI preserves direct and captured module imports across cases', () => {
     join(installed.consumer, 'module-target.ts'),
     `import { read } from './module-service.ts'
 const captured = read
-export function readBoth() { return [read(1), captured(2)] }`,
+export function readBoth(n: number) { return [read(n), captured(n)] }`,
   )
   const file = consumerFixture(
     installed,
-    'module-mock',
-    `import * as service from './module-service.ts'
-import { readBoth } from './module-target.ts'
+    'module-import',
+    `import { readBoth } from './module-target.ts'
 export const suite = new Test().target(readBoth)
-  .it('first', t => t.args().expect(e => [e.result.toEqual([2, 4])]))
-  .it('real', t => t.args().expect(e => [e.result.toEqual([2, 4])]))`,
+  .it('first', t => t.args(1).expect(e => [e.result.toEqual([2, 2])]))
+  .it('second', t => t.args(2).expect(e => [e.result.toEqual([4, 4])]))`,
   )
   const output = jsonResult(invoke(installed.env, file, '--reporter', 'json'), 0)
   expect(output.status).toBe('passed')
@@ -492,12 +491,11 @@ test('CLI Vite aliases and function plugins preserve imported dependencies', () 
   writeFileSync(join(installed.consumer, 'plugin-service.ts'), 'export function value(): number { return 2 }')
   const file = consumerFixture(
     installed,
-    'plugin-mock',
-    `import * as service from '@service'
-import { read } from 'virtual:reader'
+    'plugin-import',
+    `import { read } from 'virtual:reader'
 export const suite = new Test().target(read)
   .it('first', t => t.args().expect(e => [e.result.toEqual(2)]))
-  .it('real', t => t.args().expect(e => [e.result.toBe(2)]))`,
+  .it('second', t => t.args().expect(e => [e.result.toBe(2)]))`,
   )
   const config = join(installed.consumer, 'plugin.config.ts')
   writeFileSync(

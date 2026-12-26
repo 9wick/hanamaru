@@ -137,7 +137,7 @@ itは具体例、propertyは入力範囲に対する性質のケースです。p
 - 識別子: `.target(fn)`、`.target(name, fn)`、`.target(obj, key)`、`.target(fn).effectful()`、`target(Class, key).from(resolver)`、scenarioの`method(Class, key)`、`.target(scenario(operations))`、`SuiteBlueprint.target`
 - 定義: ケースが契約を検証する関数・メソッド、または関数間の関係。戻り値・例外だけでなく、その責任に含まれる副作用も検証の対象です。
 - 文脈: テストを書く人が、ケースで確かめたい振る舞いを指定するときに使います。
-- ルール: `.target()` で指定した関数・メソッドを、その後に追加する各ケースが呼び出します。名前を付けるなら第一引数に渡し、省略時は関数名・メソッド名を対象ケース群の表示名に使います。モックや呼び出しの検証で指定するメソッド、CLIが選ぶファイル・ケースとは区別します。`.target()` は指定する操作、`SuiteBlueprint.target` はblueprintに残す参照です。結果の `phase: 'target'` は呼び出し段階を示します。
+- ルール: `.target()` で指定した関数・メソッドを、その後に追加する各ケースが呼び出します。名前を付けるなら第一引数に渡し、省略時は関数名・メソッド名を対象ケース群の表示名に使います。CLIが選ぶファイル・ケースとは区別します。`.target()` は指定する操作、`SuiteBlueprint.target` はblueprintに残す参照です。結果の `phase: 'target'` は呼び出し段階を示します。
 
 ### コンテキスト
 

@@ -60,7 +60,7 @@ add
 全行が通常のCaseとしてblueprintへ入り、row.index（0始まり）とrow.valueに元の行を持ちます。
 originはeachの宣言位置で、データ行番号とは別です。結果ではrow.valueを診断用の値に変換します。
 
-middleware・モックの状態・呼び出し記録は各行・各試行で作り直します。
+middlewareの文脈・評価用の環境・観測器は各行・各試行で作り直します。
 静的に共有した行のオブジェクト内部まで複製しません。独立した値が必要ならmiddleware・argsFromで生成します。
 空の行配列は定義エラー、名前や本体のthrowも定義エラーです。
 

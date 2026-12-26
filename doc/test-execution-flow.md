@@ -138,7 +138,7 @@ flowchart TB
 ```mermaid
 flowchart TB
     definitions["テスト定義<br/>グループ・対象ケース群・ケース"] --> inherit["親から子へ共通条件を適用する"]
-    inherit --> conditions["各まとまりとケースに適用する条件<br/>前処理・後処理・モック・期限・再試行"]
+    inherit --> conditions["各まとまりとケースに適用する条件<br/>前処理・後処理・期限・再試行"]
     conditions --> organize["グループと対象ケース群の関係を整理する"]
     organize --> output["テストの階層<br/>各ケースの対象・期待・適用条件・出典"]
     classDef data fill:#e8f1ff,stroke:#4775b5,color:#182d49;

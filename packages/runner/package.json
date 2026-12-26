@@ -9,7 +9,6 @@
     "./infrastructure/modules/collection-modules": "./src/infrastructure/modules/collection-modules.ts",
     "./application/collection/scope": "./src/application/collection/scope.ts",
     "./application/execution/context": "./src/application/execution/context.ts",
-    "./application/execution/current-run": "./src/application/execution/current-run.ts",
     "./application/execution/lifecycle": "./src/application/execution/lifecycle.ts",
     "./application/execution/options": "./src/application/execution/options.ts",
     "./application/execution/progress": "./src/application/execution/progress.ts",
