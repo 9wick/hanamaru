@@ -1,5 +1,7 @@
 # Viteを内蔵した収集・実行の契約
 
+> 旧設計の検証記録です。現行のCLIはimportを差し替えません。[環境による代替と入力制御](../docs/reference/api-mock.md)を参照してください。
+
 ## 目的
 
 利用者が通常のimportと既存のTest APIで直接import依存をmock/spyできる。

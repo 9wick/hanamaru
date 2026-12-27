@@ -59,19 +59,13 @@ try {
     writeFileSync(
       join(cwd, 'sample.test.ts'),
       `
-import { Test } from 'hanamaru'
-import * as data from './data.ts'
-import * as cjsData from 'cjs-data'
+import { Test, registerTest } from 'hanamaru'
 import { getData as cjsGet } from 'cjs-data'
 ${setup}
-export const cases = new Test().target(calc)
-  .it('mock', t => t.mock(data, 'getData', m => m.returns(9)).args()
-    .expect(e => [e.result.toBe(18)]).expectCalls(call => [call(data, 'getData').calledOnceWith()]))
-  .it('restored', t => t.args().expect(e => [e.result.toBe(4)])
-    .expectCalls(call => [call(data, 'getData').calledOnceWith()]))
-export const cjsCases = new Test().target(() => cjsGet())
-  .it('mock', t => t.mock(cjsData, 'getData', m => m.returns(9)).args().expect(e => [e.result.toBe(9)]))
-  .it('restored', t => t.args().expect(e => [e.result.toBe(2)]))
+registerTest(new Test().target(calc)
+  .it('doubles imported data', t => t.args().expect(e => [e.result.toBe(4)])))
+registerTest(new Test().target(cjsGet)
+  .it('reads CommonJS data', t => t.args().expect(e => [e.result.toBe(2)])))
 `,
     )
     if (project === 'vite6') {
@@ -114,9 +108,9 @@ export default defineConfig({ vite: {
       assert.equal(result.status, 'passed')
       assert.equal(
         result.tests.reduce((count, test) => count + test.cases.length, 0),
-        4,
+        2,
       )
-      console.log(JSON.stringify({ project, runtime, status: result.status, cases: 4, typecheck: 'passed' }))
+      console.log(JSON.stringify({ project, runtime, status: result.status, cases: 2, typecheck: 'passed' }))
     }
     if (project === 'vite6') {
       assert.equal(JSON.parse(readFileSync(join(cwd, 'node_modules/vite/package.json'))).version, '6.4.0')

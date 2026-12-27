@@ -1,7 +1,7 @@
 import { createTestTarget } from '@zeltjs/testing/vitest'
 import { randomUUID } from 'node:crypto'
 import { BroadcastChannel, MessageChannel, Worker } from 'node:worker_threads'
-import { expect, onTestFinished, test, vi } from 'vite-plus/test'
+import { expect, onTestFinished, test } from 'vite-plus/test'
 import * as v from 'valibot'
 import type { ExecutionServices, ExecutionSpec } from '@hanamaru/runner/application/ports/executor'
 import { RunningExecution } from '@hanamaru/runner/infrastructure/workers/client'
@@ -26,8 +26,8 @@ async function worker(source: string) {
     workerData: { role: 'execution', port: executionPorts.port2 },
     transferList: [executionPorts.port2],
   })
-  const failed = vi.fn<(error: Error) => void>()
-  remote.on('error', failed)
+  const failed = new Promise<Error>((resolve) => remote.once('error', resolve))
+  const exited = new Promise<number>((resolve) => remote.once('exit', resolve))
   let stopping: Promise<void> | undefined
   const stop = () => (stopping ??= remote.terminate().then(() => {}))
   onTestFinished(async () => {
@@ -45,7 +45,7 @@ async function worker(source: string) {
   onTestFinished(async () => {
     await prepared.close()
   })
-  return { prepared, channel, failed }
+  return { prepared, channel, failed, exited }
 }
 
 const spec: ExecutionSpec = { roots: [], shape: '[]' }
@@ -65,17 +65,25 @@ test('the worker boots without a plan and initializes later through the message 
     channel.postMessage({ role: workerData.role })
     port.on('message', message => {
       if (message.type === 'initialize') {
-        channel.postMessage(message.spec)
+        const spec = message.spec
+        port.once('message', reply => {
+          channel.postMessage({ spec, reply })
+          port.postMessage({ type: 'ready' })
+        })
         port.postMessage({ type: 'compile', id: 0, name: 'getBuiltins', args: [] })
-      } else if (message.type === 'compiled') port.postMessage({ type: 'ready' })
+      }
     })
   `)
   expect(await message(channel)).toStrictEqual({ role: 'execution' })
   const initialized = message(channel)
-  const invoke = vi.fn(() => Promise.resolve([]))
-  const execution = await prepared.start(spec, { ...services(), invoke })
-  expect(await initialized).toStrictEqual(spec)
-  expect(invoke).toHaveBeenCalledExactlyOnceWith('getBuiltins', [])
+  const execution = await prepared.start(spec, {
+    ...services(),
+    invoke: (name, args) => Promise.resolve({ name, args }),
+  })
+  expect(await initialized).toStrictEqual({
+    spec,
+    reply: { type: 'compiled', id: 0, result: { name: 'getBuiltins', args: [] } },
+  })
   await expect(prepared.start(spec, services())).rejects.toThrow('already initialized')
   const closing = execution.close()
   expect(prepared.close()).toBe(closing)
@@ -84,18 +92,14 @@ test('the worker boots without a plan and initializes later through the message 
 })
 
 test('a boot failure before initialization is retained without an unhandled rejection', async () => {
-  const emitted = vi.spyOn(Worker.prototype, 'emit')
-  onTestFinished(() => emitted.mockRestore())
-  const { prepared, failed } = await worker("throw new Error('broken bootstrap')")
-  await expect.poll(() => emitted.mock.calls.some(([event]) => event === 'exit')).toBe(true)
-  expect(failed.mock.calls[0][0].message).toBe('broken bootstrap')
+  const { prepared, failed, exited } = await worker("throw new Error('broken bootstrap')")
+  expect((await failed).message).toBe('broken bootstrap')
+  expect(await exited).not.toBe(0)
   await expect(prepared.start(spec, services())).rejects.toThrow('disconnected')
 })
 
-test('closing during initialization settles the waiter and terminates the worker only once', async () => {
-  const terminated = vi.spyOn(Worker.prototype, 'terminate')
-  onTestFinished(() => terminated.mockRestore())
-  const { prepared, channel } = await worker(`
+test('closing during initialization settles the waiter and stops the worker', async () => {
+  const { prepared, channel, exited } = await worker(`
     port.on('message', message => {
       if (message.type === 'initialize') channel.postMessage('initializing')
     })
@@ -108,7 +112,7 @@ test('closing during initialization settles the waiter and terminates the worker
   expect(prepared.close()).toBe(closing)
   await closing
   await rejected
-  expect(terminated).toHaveBeenCalledTimes(1)
+  await exited
 })
 
 test('an already aborted signal reaches the worker before initialization', async () => {

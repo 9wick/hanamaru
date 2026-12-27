@@ -9,7 +9,6 @@ import { TestRunEnvironment } from './environment.js'
 import { CollectionReporter } from './reporting.js'
 import type { Reporter } from '../../application/collection/events.js'
 import { RunContext } from '@hanamaru/runner/application/execution/context'
-import { runExclusively } from '@hanamaru/runner/application/execution/current-run'
 import type { RunSettings } from '@hanamaru/runner/application/execution/options'
 import { RunTests } from '@hanamaru/runner/infrastructure/execution/run-tests'
 
@@ -73,9 +72,11 @@ export class RunTestFiles {
         filter: request.options.filter,
       }
       this.#reporter.presentation(limits.reporter, limits.shutdownGrace)
-      const result = await runExclusively(() =>
-        this.#execution.executeBlueprints(blueprints, settings, signal, { roots, sources, timeout: limits.timeout }),
-      )
+      const result = await this.#execution.executeBlueprints(blueprints, settings, signal, {
+        roots,
+        sources,
+        timeout: limits.timeout,
+      })
       return { kind: 'execution', result, reporter: limits.reporter }
     } finally {
       await this.#environment.close()

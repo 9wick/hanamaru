@@ -34,7 +34,7 @@ middlewareは全対象の準備に使え、effectfulな対象にはenvironment�
 
 完成した子とmiddleware・実行設定を合成します。共有資源の寿命と評価固有の初期状態を分けます。environmentは子のuseに置き、groupで観測トークンを共有しません。[グループ](../guides/grouping.md)に従います。
 
-## mock
+## 外部環境の代替
 
 mock/replace/expectCallsは提供しません。引数に応じるfakeと入力側の時計・乱数等の制御は環境へ置き、観測のevidenceで効果と呼び出し記録を区別します。[環境の代替](api-mock.md)に従います。
 

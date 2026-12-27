@@ -90,13 +90,13 @@ CLIは `registerTest` で登録された完成定義だけを収集します。�
 ブロックには直前の行にマーカーを置きます。紐付けないブロックは理由付きで明示します。
 
 ```markdown
-<!-- example: docs/examples/mock.test.ts -->              ファイル全体
-<!-- example: docs/examples/mock.test.ts#calls-fake -->  名前付き範囲
+<!-- example: docs/examples/context-flow.test.ts -->              ファイル全体
+<!-- example: docs/examples/context-flow.test.ts#values -->  名前付き範囲
 <!-- example: none — 紐付けない理由 -->                  例外
 ```
 
 例との紐付けと本文の同期には、この非表示のマーカーだけを使います。読者向けの出典表示は不要です。
-閉じフェンスの直後に `出典: [docs/examples/mock.test.ts](examples/mock.test.ts)` の行がある場合は、
+閉じフェンスの直後に `出典: [docs/examples/context-flow.test.ts](examples/context-flow.test.ts)` の行がある場合は、
 `npm run docs:sync` がリンクを更新します。出典行がない文書には追加しません。
 
 例ファイル側では `// #region 名前` 〜 `// #endregion 名前`（`[a-z0-9-]+`、入れ子可）で
@@ -127,8 +127,8 @@ Vite等の実行時依存はnpmレジストリから取得するため、ネッ�
 | 契約 | E2Eの観測 |
 | --- | --- |
 | 配布パッケージの公開入口 | `import { Test, middleware, run } from 'hanamaru'`、package.jsonのbinからのCLI起動 |
-| 定義は実行せず、各attemptを独立して囲む | blueprint取得前後の副作用、groupとattemptの取得・解放、mockの復元・case上書き |
-| CLIはmodule namespaceの関数exportを差し替え・復元する | 直接import・保存した参照のmock、呼び出し記録、本物への復元、Viteのaliasと関数plugin |
+| 定義は実行せず、各attemptを独立して囲む | blueprint取得前後の副作用、groupとattemptの取得・解放、評価ごとの環境と観測の独立性 |
+| CLIは依存を含めて対象を実行する | 直接import・保存した参照で得た結果、Viteのaliasと関数plugin |
 | contextは変更不可の入れ物で、資源の参照は保持する | 実際の変更操作、共有値の同一参照と更新 |
 | matcherは不一致を失敗にし、toThrowはErrorだけを受理する | 正常・不一致・非Errorの結果、RegExp.lastIndexの保持 |
 | group・each・skip・todoの結果を保持する | 階層・行・宣言位置、未実行caseの空のattempts |
@@ -208,7 +208,7 @@ npm view hanamaru@0.1.0 version dist-tags
 | `packages/blueprint/` | Testを入口にしたテスト記述、blueprintのモデル・成立条件、宣言・登録の通知 | なし |
 | `packages/module-runtime/` | module変換・読み込み、namespaceの出自、exportの差し替え | なし |
 | `packages/runner/` | runのUseCase、計画・進行・再試行・資源管理・結果集約、worker client | blueprint、execution-protocol、module-runtime |
-| `packages/execution/` | 実行workerの受信、試行・mock・検証、実行側の後始末 | blueprint、execution-protocol、module-runtime |
+| `packages/execution/` | 実行workerの受信、試行・観測・検証、実行側の後始末 | blueprint、execution-protocol、module-runtime |
 | `packages/execution-protocol/` | request・response・通知のデータ型と検証schema | なし |
 | `packages/cli/` | ファイル選択・定義の取得、runner呼出し、worker監督、設定、CLIの表示 | blueprint、runner、module-runtime |
 | `src/` | 公開APIと各processの起動・具体構成 | 全て |
@@ -260,7 +260,7 @@ runごとの状態は `RunContext` へ隔離し、メソッド引数にはその
 runtimeの終了は公式テストadapterが `afterAll` に登録します。テスト中に開いたSDK資源は `onTestFinished` で閉じます。
 状態はテストごとに隔離し、別プロセスを模した送信側・受信側にはそれぞれ別のruntimeを用意します。
 
-runごとの入力（収集要求・vite設定・mockの準備・実行計画・通知先）はメソッド引数で渡します。
+runごとの入力（収集要求・vite設定・実行計画・通知先）はメソッド引数で渡します。
 MessagePortはworkerの起動引数として受け取り、接続サービスへ使用前に一度だけ渡します。
 1回ぶんの接続を表す `RunningExecution` は `WorkerExecutionLauncher.connect` が生成します。
 Vite serverやmodule runtimeは立ち上げ役が開き、開かせた流れがexecution → runtime → compilerの順に畳みます。
@@ -275,7 +275,7 @@ Vite serverやmodule runtimeは立ち上げ役が開き、開かせた流れがe
 unitテストでは対象と依存サービスの実物をZeltで組み立て、依存の振る舞いをmockで置き換えることを基本にしません。
 固定の依存には具象サービスを使い、呼び出しごとの要求や通知先はメソッド引数で渡します。
 依存のないサービスや純粋な関数はそのまま検証し、Sociableにするための依存や抽象化を追加しません。
-mockが必要な例外では、置き換える依存と、そのテストで保証する範囲を明示します。
+内部サービスは実物を使います。障害の再現や直接観測が難しい場合に限り、外部境界に代替を用意し、確認できた範囲を明示します。
 
 unitテストは責務の所有者のそばに置き、サービスの契約をDIで取得した対象から検証します。
 実行フロー全体の組み立てを通してunitテストの範囲を広げません。たとえば `ProgressStore` の状態保持の契約は
